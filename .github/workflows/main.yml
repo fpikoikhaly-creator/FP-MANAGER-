@@ -1,0 +1,72 @@
+
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create Android folders
+        run: |
+          mkdir -p app/src/main/java/bd/gov/fpi
+          mkdir -p app/src/main/assets
+          
+      - name: Copy project files
+        run: |
+          cp AndroidManifest.xml app/src/main/AndroidManifest.xml
+          cp MainActivity.kt app/src/main/java/bd/gov/fpi/
+          cp index.html app/src/main/assets/
+          cp fp-logo.png app/src/main/assets/
+          cp profile.jpg app/src/main/assets/
+
+      - name: Create app build.gradle
+        run: |
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'bd.gov.fpi'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'bd.gov.fpi'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: |
+          gradle wrapper --gradle-version 8.9
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FP-MANAGER-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
